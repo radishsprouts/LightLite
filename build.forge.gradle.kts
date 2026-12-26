@@ -59,6 +59,8 @@ mixin {
 }
 
 tasks.jar {
+    // 注釈処理器の refmap が classes 側にも出て重なることがある
+    duplicatesStrategy = DuplicatesStrategy.EXCLUDE
     manifest.attributes(mapOf("MixinConfigs" to "lightlite.mixins.json"))
     // refmap は注釈処理器が build/mixin に出す。jar へ足す
     dependsOn(tasks.compileJava)

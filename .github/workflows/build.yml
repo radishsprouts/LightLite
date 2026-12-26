@@ -66,15 +66,17 @@ jobs:
         env:
           # 26.3's SDL window cannot find a GLX visual on Xvfb; EGL works
           SDL_VIDEO_FORCE_EGL: "1"
-        run: xvfb-run -a -s "-screen 0 1280x720x24" ./gradlew :${{ matrix.minecraft }}:runClientGameTest --stacktrace
+        run: |
+          set -o pipefail
+          xvfb-run -a -s "-screen 0 1280x720x24" ./gradlew :${{ matrix.minecraft }}:runClientGameTest --stacktrace 2>&1 | tee gametest.log
 
       - name: Report gametest log tail
         if: failure()
         run: |
           python3 - <<'PY'
           import glob, re
-          files = sorted(glob.glob('run/logs/latest.log') + glob.glob('run/crash-reports/*.txt'))
-          for f in files[-2:]:
+          files = sorted(glob.glob('run/logs/latest.log') + glob.glob('run/crash-reports/*.txt') + glob.glob('gametest.log'))
+          for f in files[-3:]:
               lines = open(f, encoding='utf-8', errors='replace').read().splitlines()
               hits = [l for l in lines if re.search(r'lightlite|GameTest|gametest|AssertionError|FAILED|BUILD FAILED', l)]
               msg = '\n'.join(hits[-10:] + ['--- tail ---'] + lines[-40:])
@@ -115,15 +117,17 @@ jobs:
       - name: Run shader gametest (${{ matrix.minecraft }})
         env:
           SDL_VIDEO_FORCE_EGL: "1"
-        run: xvfb-run -a -s "-screen 0 1280x720x24" ./gradlew :${{ matrix.minecraft }}:runClientGameTest -PlightliteIris --stacktrace
+        run: |
+          set -o pipefail
+          xvfb-run -a -s "-screen 0 1280x720x24" ./gradlew :${{ matrix.minecraft }}:runClientGameTest -PlightliteIris --stacktrace 2>&1 | tee gametest.log
 
       - name: Report gametest log tail
         if: failure()
         run: |
           python3 - <<'PY'
           import glob, re
-          files = sorted(glob.glob('run/logs/latest.log') + glob.glob('run/crash-reports/*.txt'))
-          for f in files[-2:]:
+          files = sorted(glob.glob('run/logs/latest.log') + glob.glob('run/crash-reports/*.txt') + glob.glob('gametest.log'))
+          for f in files[-3:]:
               lines = open(f, encoding='utf-8', errors='replace').read().splitlines()
               hits = [l for l in lines if re.search(r'lightlite|GameTest|gametest|AssertionError|FAILED|BUILD FAILED', l)]
               msg = '\n'.join(hits[-10:] + ['--- tail ---'] + lines[-40:])
