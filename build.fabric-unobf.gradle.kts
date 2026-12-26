@@ -143,8 +143,9 @@ tasks.processResources {
     filesMatching("fabric.mod.json") {
         expand(props)
     }
+    val mixinJava = "JAVA_$javaVer"
     filesMatching("*.mixins.json") {
-        expand("java" to "JAVA_$javaVer")
+        expand("java" to mixinJava)
     }
 
     // Mixin のクラス一覧は版で変わる（RenderTypeInvoker と LevelRendererMixin は 1.21.11 以降だけ）。

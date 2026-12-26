@@ -85,8 +85,9 @@ tasks.processResources {
     filesMatching("META-INF/mods.toml") {
         expand(props)
     }
+    val mixinJava = "JAVA_$javaVer"
     filesMatching("*.mixins.json") {
-        expand("java" to "JAVA_$javaVer")
+        expand("java" to mixinJava)
     }
 
     // Mixin のクラス一覧は版で変わる（RenderTypeInvoker と LevelRendererMixin は 1.21.11 以降だけ）。
