@@ -292,14 +292,8 @@ public final class LightLite {
     /*private static void registerNeoRender() {
         NeoForge.EVENT_BUS.addListener((RenderLevelStageEvent event) -> {
             if (event.getStage() == RenderLevelStageEvent.Stage.AFTER_TRANSLUCENT_BLOCKS) {
-                //? if >=1.20.5 {
-                /*EVENT_POSE.last().pose().set(event.getPoseStack());
                 OverlayRenderer.get().renderLegacy(
-                        EVENT_POSE, event.getCamera().getPosition(), event.getFrustum());
-                *///?} else {
-                /*OverlayRenderer.get().renderLegacy(
                         event.getPoseStack(), event.getCamera().getPosition(), event.getFrustum());
-                *///?}
             }
         });
     }
