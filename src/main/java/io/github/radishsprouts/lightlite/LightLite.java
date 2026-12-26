@@ -356,6 +356,21 @@ public final class LightLite {
         TickEvent.ClientTickEvent.Post.BUS.addListener(event -> onEndTick(Minecraft.getInstance()));
         RegisterClientCommandsEvent.BUS.addListener(event -> LightLiteCommand.register(event.getDispatcher()));
     }
+    *///?} elif forge && >=1.20.5 {
+    /*private static void registerForgeEvents() {
+        MinecraftForge.EVENT_BUS.addListener((TickEvent.ClientTickEvent event) -> {
+            if (event.phase == TickEvent.Phase.END) onEndTick(Minecraft.getInstance());
+        });
+        MinecraftForge.EVENT_BUS.addListener((RegisterClientCommandsEvent event) ->
+                LightLiteCommand.register(event.getDispatcher()));
+        MinecraftForge.EVENT_BUS.addListener((RenderLevelStageEvent event) -> {
+            if (event.getStage() == RenderLevelStageEvent.Stage.AFTER_TRANSLUCENT_BLOCKS) {
+                EVENT_POSE.last().pose().set(event.getPoseStack());
+                OverlayRenderer.get().renderLegacy(
+                        EVENT_POSE, event.getCamera().getPosition(), event.getFrustum());
+            }
+        });
+    }
     *///?} elif forge {
     /*private static void registerForgeEvents() {
         MinecraftForge.EVENT_BUS.addListener((TickEvent.ClientTickEvent event) -> {
@@ -365,14 +380,8 @@ public final class LightLite {
                 LightLiteCommand.register(event.getDispatcher()));
         MinecraftForge.EVENT_BUS.addListener((RenderLevelStageEvent event) -> {
             if (event.getStage() == RenderLevelStageEvent.Stage.AFTER_TRANSLUCENT_BLOCKS) {
-                //? if >=1.20.5 {
-                /*EVENT_POSE.last().pose().set(event.getPoseStack());
                 OverlayRenderer.get().renderLegacy(
-                        EVENT_POSE, event.getCamera().getPosition(), event.getFrustum());
-                *///?} else {
-                /*OverlayRenderer.get().renderLegacy(
                         event.getPoseStack(), event.getCamera().getPosition(), event.getFrustum());
-                *///?}
             }
         });
     }
