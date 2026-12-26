@@ -1,17 +1,16 @@
 package io.github.radishsprouts.lightlite.render;
 
+//? if >=1.21.11 {
 import com.mojang.blaze3d.vertex.PoseStack;
 import io.github.radishsprouts.lightlite.scan.Region;
-import io.github.radishsprouts.lightlite.scan.RegionMesh;
-import net.fabricmc.fabric.api.client.rendering.v1.level.LevelRenderContext;
-import net.minecraft.world.phys.Vec3;
-
 import java.util.Arrays;
+//?}
+import io.github.radishsprouts.lightlite.scan.RegionMesh;
 
 /**
  * Compatibility path: keeps meshes on the CPU and submits them through vanilla's
  * submit collector every frame. Costs more CPU than {@link RetainedBackend}, but uses only
- * vanilla render types, so shader mods can process it.
+ * vanilla render types, so shader mods can process it. A no-op before 1.21.11.
  */
 final class ImmediateBackend implements MeshBackend {
     @Override
@@ -19,6 +18,7 @@ final class ImmediateBackend implements MeshBackend {
         return "immediate";
     }
 
+    //? if >=1.21.11 {
     @Override
     public void upload(RegionMesh mesh, MeshBuilder builder) {
         release(mesh);
@@ -38,9 +38,8 @@ final class ImmediateBackend implements MeshBackend {
     }
 
     @Override
-    public int submit(LevelRenderContext context, DrawList draws) {
-        Vec3 camera = context.levelState().cameraRenderState.pos;
-        PoseStack poseStack = context.poseStack();
+    public int submit(OverlayRenderer.Frame frame, DrawList draws) {
+        PoseStack poseStack = frame.poseStack;
         int calls = 0;
         int i = 0;
         while (i < draws.size) {
@@ -52,8 +51,8 @@ final class ImmediateBackend implements MeshBackend {
             int[] first = Arrays.copyOfRange(draws.firstQuad, i, end);
             int[] count = Arrays.copyOfRange(draws.quadCount, i, end);
             poseStack.pushPose();
-            poseStack.translate(region.originX() - camera.x, -camera.y, region.originZ() - camera.z);
-            context.submitNodeCollector().submitCustomGeometry(poseStack, LightLitePipelines.OVERLAY_TYPE, (pose, buffer) -> {
+            poseStack.translate(region.originX() - frame.camX, -frame.camY, region.originZ() - frame.camZ);
+            frame.collector.submitCustomGeometry(poseStack, LightLitePipelines.OVERLAY_TYPE, (pose, buffer) -> {
                 for (int r = 0; r < meshes.length; r++) {
                     float[] positions = meshes[r].cpuPositions;
                     int[] colors = meshes[r].cpuColors;
@@ -71,6 +70,20 @@ final class ImmediateBackend implements MeshBackend {
         }
         return calls;
     }
+    //?} else {
+    /*@Override
+    public void upload(RegionMesh mesh, MeshBuilder builder) {
+    }
+
+    @Override
+    public void release(RegionMesh mesh) {
+    }
+
+    @Override
+    public int submit(OverlayRenderer.Frame frame, DrawList draws) {
+        return 0;
+    }
+    *///?}
 
     @Override
     public void close() {

@@ -1,12 +1,18 @@
 package io.github.radishsprouts.lightlite.render;
 
+import com.mojang.blaze3d.vertex.PoseStack;
 import io.github.radishsprouts.lightlite.LightLite;
 import io.github.radishsprouts.lightlite.config.LightLiteConfig;
 import io.github.radishsprouts.lightlite.scan.OverlayManager;
 import io.github.radishsprouts.lightlite.scan.Region;
 import io.github.radishsprouts.lightlite.scan.RegionMesh;
 import io.github.radishsprouts.lightlite.util.PerfStats;
+//? if fabric && >=26.1 {
 import net.fabricmc.fabric.api.client.rendering.v1.level.LevelRenderContext;
+//?}
+//? if >=1.21.11 {
+import net.minecraft.client.renderer.SubmitNodeCollector;
+//?}
 import net.minecraft.client.renderer.culling.Frustum;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
@@ -27,6 +33,37 @@ public final class OverlayRenderer {
     /** Near meshes are freed once every column of the region is this much beyond the grid distance. */
     private static final double NEAR_RELEASE_MARGIN = 32.0;
 
+    /** What a backend and the culling need to know about the frame being rendered. */
+    public static final class Frame {
+        public final double camX, camY, camZ;
+        /** May be {@code null}, which disables column culling. */
+        public final Frustum frustum;
+        public final PoseStack poseStack;
+        //? if >=1.21.11 {
+        public final SubmitNodeCollector collector;
+
+        public Frame(Vec3 cam, Frustum frustum, PoseStack poseStack, SubmitNodeCollector collector) {
+            this.camX = cam.x;
+            this.camY = cam.y;
+            this.camZ = cam.z;
+            this.frustum = frustum;
+            this.poseStack = poseStack;
+            this.collector = collector;
+        }
+        //?} else {
+        /*public final Object collector;
+
+        public Frame(Vec3 cam, Frustum frustum, PoseStack poseStack, Object collector) {
+            this.camX = cam.x;
+            this.camY = cam.y;
+            this.camZ = cam.z;
+            this.frustum = frustum;
+            this.poseStack = poseStack;
+            this.collector = collector;
+        }
+        *///?}
+    }
+
     private final MeshBuilder builder = new MeshBuilder();
     private final DrawList draws = new DrawList();
     private MeshBackend backend;
@@ -46,10 +83,16 @@ public final class OverlayRenderer {
     }
 
     private MeshBackend createBackend(LightLiteConfig.Backend choice) {
+        //? if fabric && >=26.1 {
         // Both backends draw with LightLitePipelines.OVERLAY, which IrisCompat maps onto shader
         // packs, so AUTO keeps the fast path with Iris too; a runtime failure still falls back
         boolean retained = choice != LightLiteConfig.Backend.IMMEDIATE;
         return retained && !retainedFailed ? new RetainedBackend() : new ImmediateBackend();
+        //?} elif >=1.21.11 {
+        /*return new ImmediateBackend();
+        *///?} else {
+        /*return new LegacyBackend();
+        *///?}
     }
 
     /** Called when the backend setting changes. */
@@ -76,17 +119,38 @@ public final class OverlayRenderer {
         }
     }
 
-    /** {@code LevelRenderEvents.END_MAIN}: direct GPU drawing in its own render pass. */
+    //? if fabric && >=26.1 {
+    // LevelRenderEvents.END_MAIN: direct GPU drawing in its own render pass
     public void onEndMain(LevelRenderContext context) {
-        if (backend() instanceof RetainedBackend) render(context);
+        if (backend() instanceof RetainedBackend) render(frame(context));
     }
 
-    /** {@code LevelRenderEvents.COLLECT_SUBMITS}: vanilla submit collector. */
+    // LevelRenderEvents.COLLECT_SUBMITS: vanilla submit collector
     public void onCollectSubmits(LevelRenderContext context) {
-        if (backend() instanceof ImmediateBackend) render(context);
+        if (backend() instanceof ImmediateBackend) render(frame(context));
     }
 
-    private void render(LevelRenderContext context) {
+    private static Frame frame(LevelRenderContext context) {
+        var camera = context.levelState().cameraRenderState;
+        return new Frame(camera.pos, camera.cullFrustum, context.poseStack(), context.submitNodeCollector());
+    }
+    //?}
+
+    //? if >=1.21.11 {
+    // Submit-collector entry point for loaders without a level render context; no column culling
+    public void renderSubmit(PoseStack poseStack, SubmitNodeCollector collector, Vec3 cam) {
+        render(new Frame(cam, null, poseStack, collector));
+    }
+    //?}
+
+    //? if <1.21.11 {
+    /*// Immediate-mode entry point for versions before the submit collector path
+    public void renderLegacy(PoseStack poseStack, Vec3 cam, Frustum frustum) {
+        render(new Frame(cam, frustum, poseStack, null));
+    }
+    *///?}
+
+    private void render(Frame frame) {
         OverlayManager manager = OverlayManager.get();
         if (!manager.isActive()) {
             PerfStats.drawCalls = 0;
@@ -96,10 +160,11 @@ public final class OverlayRenderer {
         long start = System.nanoTime();
         MeshBackend current = backend();
         try {
-            collect(context, manager, current);
+            collect(frame, manager, current);
             long drawStart = System.nanoTime();
             PerfStats.recordRebuild(drawStart - start);
-            PerfStats.drawCalls = current.submit(context, draws);
+            PerfStats.drawCalls = current.submit(frame, draws);
+        //? if fabric && >=26.1 {
         } catch (RuntimeException e) {
             if (current instanceof RetainedBackend) {
                 LightLite.LOGGER.error("Retained overlay rendering failed; falling back to the immediate backend", e);
@@ -108,6 +173,7 @@ public final class OverlayRenderer {
             } else {
                 throw e;
             }
+        //?}
         } finally {
             draws.clear();
         }
@@ -115,12 +181,10 @@ public final class OverlayRenderer {
     }
 
     /** Rebuilds what changed and fills {@link #draws} with the visible column ranges. */
-    private void collect(LevelRenderContext context, OverlayManager manager, MeshBackend current) {
+    private void collect(Frame frame, OverlayManager manager, MeshBackend current) {
         LightLiteConfig cfg = LightLiteConfig.get();
         double gridDistance = cfg.gridDistance;
-        var camera = context.levelState().cameraRenderState;
-        Vec3 cam = camera.pos;
-        Frustum frustum = camera.cullFrustum;
+        Frustum frustum = frame.frustum;
         Collection<Region> regions = manager.regions();
 
         int rebuilds = 0;
@@ -141,7 +205,7 @@ public final class OverlayRenderer {
                 if (far.columnQuads[c] == 0) continue;
                 int x0 = region.originX() + ((c & 3) << 4);
                 int z0 = region.originZ() + ((c >> 2) << 4);
-                double dist = horizontalDistance(cam, x0, z0);
+                double dist = horizontalDistance(frame.camX, frame.camZ, x0, z0);
                 nearest = Math.min(nearest, dist);
                 if (frustum != null && !frustum.isVisible(new AABB(x0, far.columnMinY[c], z0, x0 + 16, far.columnMaxY[c] + 1.1, z0 + 16))) {
                     culled++;
@@ -180,9 +244,9 @@ public final class OverlayRenderer {
     }
 
     /** Distance from the camera to the nearest point of a 16x16 column, ignoring height. */
-    private static double horizontalDistance(Vec3 cam, int x0, int z0) {
-        double dx = Math.max(Math.max(x0 - cam.x, 0), cam.x - (x0 + 16));
-        double dz = Math.max(Math.max(z0 - cam.z, 0), cam.z - (z0 + 16));
+    private static double horizontalDistance(double camX, double camZ, int x0, int z0) {
+        double dx = Math.max(Math.max(x0 - camX, 0), camX - (x0 + 16));
+        double dz = Math.max(Math.max(z0 - camZ, 0), camZ - (z0 + 16));
         return Math.sqrt(dx * dx + dz * dz);
     }
 

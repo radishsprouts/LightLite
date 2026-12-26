@@ -1,0 +1,26 @@
+modLoader="javafml"
+loaderVersion="[${fml},)"
+license="MIT"
+displayTest="IGNORE_ALL_VERSION"
+
+[[mods]]
+modId="lightlite"
+version="${version}"
+displayName="LightLite"
+description="Lightweight mob-spawn overlay. Shows blocks where hostile mobs can spawn (red: always, yellow: at night) with minimal CPU and GPU cost. Client-side only."
+authors="radishsprouts"
+logoFile="assets/lightlite/icon.png"
+
+[[dependencies.lightlite]]
+modId="forge"
+mandatory=true
+versionRange="[${fml},)"
+ordering="NONE"
+side="CLIENT"
+
+[[dependencies.lightlite]]
+modId="minecraft"
+mandatory=true
+versionRange="${mc_range}"
+ordering="NONE"
+side="CLIENT"

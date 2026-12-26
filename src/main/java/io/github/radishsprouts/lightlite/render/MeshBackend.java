@@ -1,7 +1,6 @@
 package io.github.radishsprouts.lightlite.render;
 
 import io.github.radishsprouts.lightlite.scan.RegionMesh;
-import net.fabricmc.fabric.api.client.rendering.v1.level.LevelRenderContext;
 
 interface MeshBackend {
     String name();
@@ -12,7 +11,7 @@ interface MeshBackend {
     void release(RegionMesh mesh);
 
     /** Draws or submits the frame's visible ranges; returns the number of draw calls issued. */
-    int submit(LevelRenderContext context, DrawList draws);
+    int submit(OverlayRenderer.Frame frame, DrawList draws);
 
     void close();
 }

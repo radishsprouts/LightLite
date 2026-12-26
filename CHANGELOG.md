@@ -1,5 +1,19 @@
 # Changelog / 変更履歴
 
+## 0.2.0 (未公開 / Unreleased)
+
+### English
+
+- Added support for many more Minecraft versions and loaders: Fabric (1.18.2, 1.19.2, 1.20.1, 1.20.6, 1.21.1, 1.21.4, 1.21.11, 26.1.2, 26.2, 26.3), NeoForge (1.20.6, 1.21.1, 1.21.4, 1.21.11, 26.1.2, 26.2, 26.3) and Forge (1.18.2, 1.19.2, 1.20.1, 1.20.6, 1.21.11, 26.1.2, 26.2, 26.3). Pick the jar matching your Minecraft version and loader.
+- The GPU-retained renderer remains Fabric 26.x only; other versions draw the same merged meshes immediately each frame. Scanning, caching and marker rules are unchanged.
+- The settings screen also opens from the mod list on Forge and NeoForge. On Fabric it still needs Mod Menu.
+
+### 日本語
+
+- 対応する Minecraft の版とローダーを大きく増やした: Fabric（1.18.2、1.19.2、1.20.1、1.20.6、1.21.1、1.21.4、1.21.11、26.1.2、26.2、26.3）、NeoForge（1.20.6、1.21.1、1.21.4、1.21.11、26.1.2、26.2、26.3）、Forge（1.18.2、1.19.2、1.20.1、1.20.6、1.21.11、26.1.2、26.2、26.3）。使っている Minecraft の版とローダーに合う jar を選ぶこと。
+- GPU 保持の描画は Fabric 26.x のみ。他の版は、同じ結合済みメッシュを毎フレーム逐次描画する。スキャン・キャッシュ・判定の規則は変わらない。
+- 設定画面は Forge / NeoForge でも MOD 一覧から開ける。Fabric はこれまでどおり Mod Menu が要る。
+
 ## 0.1.2 (2026-09-26)
 
 ### English

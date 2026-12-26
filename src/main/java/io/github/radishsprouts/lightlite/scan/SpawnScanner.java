@@ -5,8 +5,16 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.Holder;
 import net.minecraft.core.SectionPos;
+//? if >=1.20.1 {
 import net.minecraft.core.registries.Registries;
+//?} else {
+/*import net.minecraft.core.Registry;
+*///?}
+//? if >=1.21.11 {
 import net.minecraft.resources.Identifier;
+//?} else {
+/*import net.minecraft.resources.ResourceLocation;
+*///?}
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.world.entity.EntityType;
 //? if >=26.2 {
@@ -56,7 +64,12 @@ public final class SpawnScanner {
     private static final VoxelShape BODY_HIGH;
 
     static {
+        //? if >=1.20.5 {
         AABB box = REFERENCE_MOB.getSpawnAABB(0.5, 0.0, 0.5);
+        //?} else {
+        /*// 1.20.1 and older name the spawn box getAABB
+        AABB box = REFERENCE_MOB.getAABB(0.5, 0.0, 0.5);
+        *///?}
         BODY_LOW = Shapes.create(box.minX, 0.0, box.minZ, box.maxX, Math.min(box.maxY, 1.0), box.maxZ);
         BODY_HIGH = Shapes.create(box.minX, 0.0, box.minZ, box.maxX, Math.min(box.maxY - 1.0, 1.0), box.maxZ);
     }
@@ -86,7 +99,20 @@ public final class SpawnScanner {
         excludedBiomes.clear();
         for (String id : excludedBiomeIds) {
             try {
-                excludedBiomes.add(ResourceKey.create(Registries.BIOME, Identifier.parse(id)));
+                //? if >=1.21.11 {
+                Identifier location = Identifier.parse(id);
+                //?} elif >=1.21 {
+                /*ResourceLocation location = ResourceLocation.parse(id);
+                *///?} else {
+                /*// No parse() yet; tryParse returns null for invalid ids
+                ResourceLocation location = ResourceLocation.tryParse(id);
+                if (location == null) continue;
+                *///?}
+                //? if >=1.20.1 {
+                excludedBiomes.add(ResourceKey.create(Registries.BIOME, location));
+                //?} else {
+                /*excludedBiomes.add(ResourceKey.create(Registry.BIOME_REGISTRY, location));
+                *///?}
             } catch (Exception ignored) {
                 // invalid id in config; skip
             }
@@ -121,8 +147,17 @@ public final class SpawnScanner {
         if (selfAir && belowAir) return EMPTY;
 
         DimensionType dim = level.dimensionType();
+        //? if >=26.1 {
         int blockLimit = dim.monsterSpawnBlockLightLimit();
         int lightTest = dim.monsterSpawnLightTest().maxInclusive();
+        //?} elif >=1.19 {
+        /*int blockLimit = dim.monsterSpawnBlockLightLimit();
+        int lightTest = dim.monsterSpawnLightTest().getMaxValue();
+        *///?} else {
+        /*// 1.18.2 has no per-dimension monster light settings; these are its fixed vanilla rules
+        int blockLimit = 0;
+        int lightTest = 7;
+        *///?}
         boolean hasSky = dim.hasSkyLight();
 
         out.clear();

@@ -35,7 +35,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        minecraft: ["26.1.2", "26.2", "26.3"]
+        minecraft: ["26.1.2-fabric", "26.2-fabric", "26.3-fabric"]
     steps:
       - uses: actions/checkout@v5
 
@@ -60,8 +60,8 @@ jobs:
         with:
           name: gametest-${{ matrix.minecraft }}
           path: |
-            run/screenshots/
-            run/logs/latest.log
+            versions/${{ matrix.minecraft }}/build/run/clientGameTest/screenshots/
+            versions/${{ matrix.minecraft }}/build/run/clientGameTest/logs/latest.log
           if-no-files-found: ignore
 
   # The overlay must stay visible with an Iris shader pack (tiny pass-through test pack)
@@ -70,7 +70,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        minecraft: ["26.1.2", "26.2", "26.3"]
+        minecraft: ["26.1.2-fabric", "26.2-fabric", "26.3-fabric"]
     steps:
       - uses: actions/checkout@v5
 
@@ -97,6 +97,6 @@ jobs:
         with:
           name: gametest-iris-${{ matrix.minecraft }}
           path: |
-            run/screenshots/
-            run/logs/latest.log
+            versions/${{ matrix.minecraft }}/build/run/clientGameTest/screenshots/
+            versions/${{ matrix.minecraft }}/build/run/clientGameTest/logs/latest.log
           if-no-files-found: ignore

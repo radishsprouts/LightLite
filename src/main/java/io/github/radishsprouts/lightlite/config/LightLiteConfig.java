@@ -3,7 +3,7 @@ package io.github.radishsprouts.lightlite.config;
 import com.google.gson.Gson;
 import com.google.gson.GsonBuilder;
 import io.github.radishsprouts.lightlite.LightLite;
-import net.fabricmc.loader.api.FabricLoader;
+import io.github.radishsprouts.lightlite.compat.Compat;
 
 import java.io.IOException;
 import java.io.Reader;
@@ -30,7 +30,7 @@ public final class LightLiteConfig {
     public static final double MAX_TICK_BUDGET_MS = 10.0;
 
     private static final Gson GSON = new GsonBuilder().setPrettyPrinting().create();
-    private static final Path PATH = FabricLoader.getInstance().getConfigDir().resolve(LightLite.MOD_ID + ".json");
+    private static final Path PATH = Compat.configDir().resolve(LightLite.MOD_ID + ".json");
 
     private static LightLiteConfig instance = new LightLiteConfig();
 

@@ -1,33 +1,31 @@
 package io.github.radishsprouts.lightlite.render;
 
-//? if >=26.3 {
+//? if fabric && >=26.3 {
 /*import com.mojang.renderpearl.api.buffers.GpuBuffer;
 import com.mojang.renderpearl.api.buffers.GpuBufferSlice;
 import com.mojang.renderpearl.api.commands.RenderPass;
 import com.mojang.renderpearl.api.pipeline.CompiledRenderPipeline;
 import com.mojang.renderpearl.api.pipeline.PrimitiveTopology;
 import java.util.Optional;
-*///?} elif >=26.2 {
+*///?} elif fabric && >=26.2 {
 /*import com.mojang.blaze3d.PrimitiveTopology;
 import com.mojang.blaze3d.buffers.GpuBuffer;
 import com.mojang.blaze3d.buffers.GpuBufferSlice;
 import com.mojang.blaze3d.systems.RenderPass;
 import java.util.Optional;
-*///?} else {
+*///?} elif fabric && >=26.1 {
 import com.mojang.blaze3d.buffers.GpuBuffer;
 import com.mojang.blaze3d.buffers.GpuBufferSlice;
 import com.mojang.blaze3d.systems.RenderPass;
 import com.mojang.blaze3d.vertex.VertexFormat;
 import java.util.OptionalInt;
 //?}
+//? if fabric && >=26.1 {
 import com.mojang.blaze3d.pipeline.RenderTarget;
 import com.mojang.blaze3d.systems.RenderSystem;
 import io.github.radishsprouts.lightlite.scan.Region;
-import io.github.radishsprouts.lightlite.scan.RegionMesh;
 import io.github.radishsprouts.lightlite.util.PerfStats;
-import net.fabricmc.fabric.api.client.rendering.v1.level.LevelRenderContext;
 import net.minecraft.client.Minecraft;
-import net.minecraft.world.phys.Vec3;
 import org.joml.Matrix4f;
 import org.joml.Vector3f;
 import org.joml.Vector4f;
@@ -35,14 +33,18 @@ import org.lwjgl.system.MemoryUtil;
 
 import java.nio.ByteBuffer;
 import java.util.OptionalDouble;
+//?}
+import io.github.radishsprouts.lightlite.scan.RegionMesh;
 
 /**
  * Default path: each region's quads live in a GPU vertex buffer that is uploaded only when
  * the region changes. A frame costs one render pass with one draw call per visible range,
  * using {@link LightLitePipelines#OVERLAY} and vanilla's shared quad index buffer.
+ * Only implemented for Fabric 26.1 and later; a no-op elsewhere.
  */
 final class RetainedBackend implements MeshBackend {
-    /** POSITION_COLOR: 3 floats + 4 unsigned bytes (RGBA). */
+    //? if fabric && >=26.1 {
+    // POSITION_COLOR: 3 floats + 4 unsigned bytes (RGBA)
     private static final int VERTEX_SIZE = 16;
     private static final Vector4f WHITE = new Vector4f(1.0F, 1.0F, 1.0F, 1.0F);
     private static final Vector3f NO_OFFSET = new Vector3f();
@@ -93,16 +95,15 @@ final class RetainedBackend implements MeshBackend {
     }
 
     @Override
-    public int submit(LevelRenderContext context, DrawList draws) {
+    public int submit(OverlayRenderer.Frame frame, DrawList draws) {
         if (draws.size == 0) return 0;
 
-        Vec3 camera = context.levelState().cameraRenderState.pos;
         //? if >=26.2 {
         /*Matrix4f base = RenderSystem.getModelViewMatrixCopy();
         *///?} else {
         Matrix4f base = new Matrix4f(RenderSystem.getModelViewMatrix());
         //?}
-        base.mul(context.poseStack().last().pose());
+        base.mul(frame.poseStack.last().pose());
 
         // Uniform writes must happen outside the render pass; one transform per region
         if (transforms.length < draws.size) transforms = new GpuBufferSlice[draws.regions.length];
@@ -112,9 +113,9 @@ final class RetainedBackend implements MeshBackend {
             Region region = draws.regions[i];
             if (region != previous) {
                 Matrix4f modelView = new Matrix4f(base).translate(
-                        (float) (region.originX() - camera.x),
-                        (float) -camera.y,
-                        (float) (region.originZ() - camera.z));
+                        (float) (region.originX() - frame.camX),
+                        (float) -frame.camY,
+                        (float) (region.originZ() - frame.camZ));
                 current = RenderSystem.getDynamicUniforms().writeTransform(modelView, WHITE, NO_OFFSET, IDENTITY);
                 previous = region;
             }
@@ -182,6 +183,25 @@ final class RetainedBackend implements MeshBackend {
         }
         return calls;
     }
+    //?} else {
+    /*@Override
+    public String name() {
+        return "retained";
+    }
+
+    @Override
+    public void upload(RegionMesh mesh, MeshBuilder builder) {
+    }
+
+    @Override
+    public void release(RegionMesh mesh) {
+    }
+
+    @Override
+    public int submit(OverlayRenderer.Frame frame, DrawList draws) {
+        return 0;
+    }
+    *///?}
 
     @Override
     public void close() {

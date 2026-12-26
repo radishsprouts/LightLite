@@ -1,10 +1,11 @@
 package io.github.radishsprouts.lightlite.compat;
 
+//? if fabric && >=26.1 {
 import io.github.radishsprouts.lightlite.LightLite;
 import io.github.radishsprouts.lightlite.render.LightLitePipelines;
-import net.fabricmc.loader.api.FabricLoader;
 
 import java.lang.reflect.Method;
+//?}
 
 /**
  * Makes the overlay visible with Iris shader packs by assigning LightLite's pipeline to the
@@ -12,13 +13,16 @@ import java.lang.reflect.Method;
  *
  * <p>Called through reflection so there is no compile-time dependency on Iris, and so the call
  * keeps working when {@code RenderPipeline} moves packages between Minecraft versions.
+ *
+ * <p>Only Fabric 26.1+ assigns a pipeline; {@link #init()} does nothing elsewhere.
  */
 public final class IrisCompat {
     private IrisCompat() {
     }
 
     public static void init() {
-        if (!FabricLoader.getInstance().isModLoaded("iris")) return;
+        //? if fabric && >=26.1 {
+        if (!Compat.isModLoaded("iris")) return;
         try {
             Object api = Class.forName("net.irisshaders.iris.api.v0.IrisApi").getMethod("getInstance").invoke(null);
             Class<?> programType = Class.forName("net.irisshaders.iris.api.v0.IrisProgram");
@@ -38,5 +42,6 @@ public final class IrisCompat {
         } catch (ReflectiveOperationException | RuntimeException e) {
             LightLite.LOGGER.warn("Could not register with Iris; the overlay may be hidden while a shader pack is active", e);
         }
+        //?}
     }
 }

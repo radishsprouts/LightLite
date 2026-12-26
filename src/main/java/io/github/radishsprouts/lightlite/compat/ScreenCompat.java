@@ -1,18 +1,13 @@
 package io.github.radishsprouts.lightlite.compat;
 
-import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.screens.Screen;
-import org.jspecify.annotations.Nullable;
 
+/** Kept so existing callers still compile; the version handling lives in {@link Compat#setScreen}. */
 public final class ScreenCompat {
     private ScreenCompat() {
     }
 
-    public static void setScreen(@Nullable Screen screen) {
-        //? if >=26.2 {
-        /*Minecraft.getInstance().gui.setScreen(screen);
-        *///?} else {
-        Minecraft.getInstance().setScreen(screen);
-        //?}
+    public static void setScreen(Screen screen) {
+        Compat.setScreen(screen);
     }
 }

@@ -33,7 +33,7 @@ def get(url):
 
 
 def main():
-    mc = sys.argv[1]
+    mc = sys.argv[1].removesuffix("-fabric")
     target = pathlib.Path(__file__).resolve().parent.parent / "bench-mods" / mc / "iris"
     target.mkdir(parents=True, exist_ok=True)
     for project, version_number in PINNED[mc].items():

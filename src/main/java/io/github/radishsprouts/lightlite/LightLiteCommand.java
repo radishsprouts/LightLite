@@ -1,16 +1,17 @@
 package io.github.radishsprouts.lightlite;
 
 import com.mojang.brigadier.CommandDispatcher;
+import com.mojang.brigadier.builder.LiteralArgumentBuilder;
+import io.github.radishsprouts.lightlite.compat.Texts;
 import io.github.radishsprouts.lightlite.config.LightLiteConfig;
 import io.github.radishsprouts.lightlite.render.OverlayRenderer;
 import io.github.radishsprouts.lightlite.scan.OverlayManager;
 import io.github.radishsprouts.lightlite.util.PerfStats;
-import net.fabricmc.fabric.api.client.command.v2.FabricClientCommandSource;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.player.LocalPlayer;
 import net.minecraft.network.chat.Component;
 
 import java.util.Locale;
-
-import static net.fabricmc.fabric.api.client.command.v2.ClientCommands.literal;
 
 /**
  * {@code /lightlite stats} prints LightLite's own cost, the main number to compare
@@ -20,24 +21,39 @@ final class LightLiteCommand {
     private LightLiteCommand() {
     }
 
-    static void register(CommandDispatcher<FabricClientCommandSource> dispatcher) {
-        dispatcher.register(literal("lightlite")
-                .then(literal("stats").executes(ctx -> {
-                    for (String line : statsLines()) ctx.getSource().sendFeedback(Component.literal(line));
+    // The source type differs per loader and is never used, so any dispatcher is accepted.
+    static void register(CommandDispatcher<?> dispatcher) {
+        build(dispatcher);
+    }
+
+    private static <S> void build(CommandDispatcher<S> dispatcher) {
+        dispatcher.register(LiteralArgumentBuilder.<S>literal("lightlite")
+                .then(LiteralArgumentBuilder.<S>literal("stats").executes(ctx -> {
+                    for (String line : statsLines()) feedback(Texts.lit(line));
                     return 1;
                 }))
-                .then(literal("resetstats").executes(ctx -> {
+                .then(LiteralArgumentBuilder.<S>literal("resetstats").executes(ctx -> {
                     PerfStats.reset();
-                    ctx.getSource().sendFeedback(Component.translatable("lightlite.message.stats_reset"));
+                    feedback(Texts.tr("lightlite.message.stats_reset"));
                     return 1;
                 }))
-                .then(literal("reload").executes(ctx -> {
+                .then(LiteralArgumentBuilder.<S>literal("reload").executes(ctx -> {
                     LightLiteConfig.load();
                     OverlayRenderer.get().resetBackend();
                     OverlayManager.get().rescanAll();
-                    ctx.getSource().sendFeedback(Component.translatable("lightlite.message.reloaded"));
+                    feedback(Texts.tr("lightlite.message.reloaded"));
                     return 1;
                 })));
+    }
+
+    private static void feedback(Component message) {
+        LocalPlayer player = Minecraft.getInstance().player;
+        if (player == null) return;
+        //? if >=26.1 {
+        player.sendSystemMessage(message);
+        //?} else {
+        /*player.displayClientMessage(message, false);
+        *///?}
     }
 
     static String[] statsLines() {

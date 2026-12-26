@@ -1,20 +1,28 @@
 package io.github.radishsprouts.lightlite.config;
 
-import io.github.radishsprouts.lightlite.compat.ScreenCompat;
+import io.github.radishsprouts.lightlite.compat.Compat;
+import io.github.radishsprouts.lightlite.compat.Texts;
 import io.github.radishsprouts.lightlite.render.OverlayRenderer;
 import io.github.radishsprouts.lightlite.scan.OverlayManager;
 import net.minecraft.client.gui.components.AbstractSliderButton;
 import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.gui.components.CycleButton;
+//? if >=1.20.1 {
 import net.minecraft.client.gui.components.StringWidget;
+//?}
+//? if <1.20 {
+/*import com.mojang.blaze3d.vertex.PoseStack;
+*///?} elif <1.20.2 {
+/*import net.minecraft.client.gui.GuiGraphics;
+*///?}
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.network.chat.CommonComponents;
 import net.minecraft.network.chat.Component;
-import org.jspecify.annotations.Nullable;
 
 import java.util.Locale;
 import java.util.function.DoubleConsumer;
 import java.util.function.DoubleFunction;
+import java.util.function.Function;
 
 /**
  * Settings screen built only from vanilla widgets, so it needs no config library.
@@ -24,13 +32,13 @@ public final class LightLiteConfigScreen extends Screen {
     private static final int ROW_HEIGHT = 20;
     private static final int ROW_STEP = 24;
 
-    private final @Nullable Screen parent;
+    private final Screen parent;
     private final LightLiteConfig cfg = LightLiteConfig.get();
     private final LightLiteConfig.Backend initialBackend = LightLiteConfig.get().backend;
     private final String initialBiomes = String.join(",", LightLiteConfig.get().excludedBiomes);
 
-    public LightLiteConfigScreen(@Nullable Screen parent) {
-        super(Component.translatable("lightlite.config.title"));
+    public LightLiteConfigScreen(Screen parent) {
+        super(Texts.tr("lightlite.config.title"));
         this.parent = parent;
     }
 
@@ -38,18 +46,19 @@ public final class LightLiteConfigScreen extends Screen {
     protected void init() {
         int x = (this.width - ROW_WIDTH) / 2;
         int y = 20;
-        addRenderableWidget(new StringWidget(x, y, ROW_WIDTH, 12, this.title, this.font));
+        addTitle(x, y);
         y += 20;
 
         addRenderableWidget(CycleButton.onOffBuilder(cfg.enabled)
-                .create(x, y, ROW_WIDTH, ROW_HEIGHT, Component.translatable("lightlite.config.enabled"),
+                .create(x, y, ROW_WIDTH, ROW_HEIGHT, Texts.tr("lightlite.config.enabled"),
                         (button, value) -> cfg.enabled = value));
         y += ROW_STEP;
 
-        addRenderableWidget(CycleButton.<LightLiteConfig.Mode>builder(
-                        mode -> Component.translatable("lightlite.mode." + mode.name().toLowerCase(Locale.ROOT)), cfg.mode)
+        addRenderableWidget(cycle(
+                        (LightLiteConfig.Mode mode) -> Texts.tr("lightlite.mode." + mode.name().toLowerCase(Locale.ROOT)),
+                        cfg.mode)
                 .withValues(LightLiteConfig.Mode.values())
-                .create(x, y, ROW_WIDTH, ROW_HEIGHT, Component.translatable("lightlite.config.mode"),
+                .create(x, y, ROW_WIDTH, ROW_HEIGHT, Texts.tr("lightlite.config.mode"),
                         (button, value) -> {
                             cfg.mode = value;
                             OverlayManager.get().invalidateMeshes();
@@ -68,13 +77,11 @@ public final class LightLiteConfigScreen extends Screen {
 
         addRenderableWidget(new ValueSlider(x, y, "lightlite.config.grid_distance",
                 0, 64, 4, cfg.gridDistance,
-                v -> String.valueOf((int) v), v -> {
-                    cfg.gridDistance = (int) v;
-                }));
+                v -> String.valueOf((int) v), v -> cfg.gridDistance = (int) v));
         y += ROW_STEP;
 
         addRenderableWidget(CycleButton.onOffBuilder(cfg.onlyWhenHoldingLight)
-                .create(x, y, ROW_WIDTH, ROW_HEIGHT, Component.translatable("lightlite.config.only_when_holding_light"),
+                .create(x, y, ROW_WIDTH, ROW_HEIGHT, Texts.tr("lightlite.config.only_when_holding_light"),
                         (button, value) -> cfg.onlyWhenHoldingLight = value));
         y += ROW_STEP;
 
@@ -83,17 +90,60 @@ public final class LightLiteConfigScreen extends Screen {
                 v -> String.format(Locale.ROOT, "%.2f ms", v), v -> cfg.tickBudgetMs = v));
         y += ROW_STEP;
 
-        addRenderableWidget(CycleButton.<LightLiteConfig.Backend>builder(
-                        backend -> Component.translatable("lightlite.backend." + backend.name().toLowerCase(Locale.ROOT)), cfg.backend)
+        addRenderableWidget(cycle(
+                        (LightLiteConfig.Backend backend) ->
+                                Texts.tr("lightlite.backend." + backend.name().toLowerCase(Locale.ROOT)),
+                        cfg.backend)
                 .withValues(LightLiteConfig.Backend.values())
-                .create(x, y, ROW_WIDTH, ROW_HEIGHT, Component.translatable("lightlite.config.backend"),
+                .create(x, y, ROW_WIDTH, ROW_HEIGHT, Texts.tr("lightlite.config.backend"),
                         (button, value) -> cfg.backend = value));
         y += ROW_STEP + 8;
 
+        addDoneButton(x, y);
+    }
+
+    private void addTitle(int x, int y) {
+        //? if >=1.20.1 {
+        addRenderableWidget(new StringWidget(x, y, ROW_WIDTH, 12, this.title, this.font));
+        //?} else {
+        /*Button label = new Button(x, y, ROW_WIDTH, ROW_HEIGHT, this.title, button -> {});
+        label.active = false;
+        addRenderableWidget(label);
+        *///?}
+    }
+
+    private void addDoneButton(int x, int y) {
+        //? if >=1.19.3 {
         addRenderableWidget(Button.builder(CommonComponents.GUI_DONE, button -> onClose())
                 .bounds(x, y, ROW_WIDTH, ROW_HEIGHT)
                 .build());
+        //?} else {
+        /*addRenderableWidget(new Button(x, y, ROW_WIDTH, ROW_HEIGHT, CommonComponents.GUI_DONE, button -> onClose()));
+        *///?}
     }
+
+    private static <T> CycleButton.Builder<T> cycle(Function<T, Component> name, T initial) {
+        //? if >=1.21.11 {
+        return CycleButton.builder(name, initial);
+        //?} else {
+        /*return CycleButton.<T>builder(name).withInitialValue(initial);
+        *///?}
+    }
+
+    // From 1.20.2 on, Screen.render draws the background itself.
+    //? if <1.20 {
+    /*@Override
+    public void render(PoseStack poseStack, int mouseX, int mouseY, float partialTick) {
+        renderBackground(poseStack);
+        super.render(poseStack, mouseX, mouseY, partialTick);
+    }
+    *///?} elif <1.20.2 {
+    /*@Override
+    public void render(GuiGraphics graphics, int mouseX, int mouseY, float partialTick) {
+        renderBackground(graphics);
+        super.render(graphics, mouseX, mouseY, partialTick);
+    }
+    *///?}
 
     @Override
     public void onClose() {
@@ -102,7 +152,7 @@ public final class LightLiteConfigScreen extends Screen {
         if (cfg.backend != initialBackend) OverlayRenderer.get().resetBackend();
         if (!initialBiomes.equals(String.join(",", cfg.excludedBiomes))) OverlayManager.get().rescanAll();
         OverlayManager.get().invalidateMeshes();
-        ScreenCompat.setScreen(parent);
+        Compat.setScreen(parent);
     }
 
     /** Slider over [min, max] snapped to {@code step}. */
@@ -116,7 +166,7 @@ public final class LightLiteConfigScreen extends Screen {
 
         ValueSlider(int x, int y, String key, double min, double max, double step, double current,
                     DoubleFunction<String> format, DoubleConsumer apply) {
-            super(x, y, ROW_WIDTH, ROW_HEIGHT, Component.empty(), (clamp(current, min, max) - min) / (max - min));
+            super(x, y, ROW_WIDTH, ROW_HEIGHT, Texts.lit(""), (clamp(current, min, max) - min) / (max - min));
             this.key = key;
             this.min = min;
             this.max = max;
@@ -133,7 +183,7 @@ public final class LightLiteConfigScreen extends Screen {
 
         @Override
         protected void updateMessage() {
-            setMessage(Component.translatable(key, format.apply(current())));
+            setMessage(Texts.tr(key, format.apply(current())));
         }
 
         @Override

@@ -1,7 +1,7 @@
 # LightLite
 
-Lightweight mob-spawn overlay for Fabric (Minecraft 26.1.2, 26.2, 26.3).  
-軽量な湧き潰し可視化 MOD（Fabric / Minecraft 26.1.2・26.2・26.3）。[日本語は下にあります](#日本語)
+Lightweight mob-spawn overlay for Fabric, NeoForge and Forge (Minecraft 1.18.2–26.3; see Requirements).  
+軽量な湧き潰し可視化 MOD（Fabric / NeoForge / Forge、Minecraft 1.18.2〜26.3。対応表は下記）。[日本語は下にあります](#日本語)
 
 ## English
 
@@ -41,7 +41,7 @@ Commands:
 
 ### Settings
 
-If Mod Menu is installed, the settings screen opens from the mod list. Every setting can also be changed in `config/lightlite.json`.
+On Fabric, if Mod Menu is installed, the settings screen opens from the mod list. On Forge and NeoForge it opens from the mod list directly. Every setting can also be changed in `config/lightlite.json`.
 
 | Setting | Default | Description |
 |---|---|---|
@@ -66,11 +66,16 @@ If Mod Menu is installed, the settings screen opens from the mod list. Every set
 
 ### Requirements
 
-- Minecraft 26.1.2, 26.2 or 26.3
-- Fabric Loader 0.19.5 or later
-- Fabric API
-- Java 25
-- Mod Menu (optional)
+Pick the jar matching your Minecraft version and loader:
+
+| Loader | Minecraft |
+|---|---|
+| Fabric | 1.18.2, 1.19.2, 1.20.1, 1.20.6, 1.21.1, 1.21.4, 1.21.11, 26.1.2, 26.2, 26.3 |
+| NeoForge | 1.20.6, 1.21.1, 1.21.4, 1.21.11, 26.1.2, 26.2, 26.3 |
+| Forge | 1.18.2, 1.19.2, 1.20.1, 1.20.6, 1.21.11, 26.1.2, 26.2, 26.3 |
+
+- Fabric: Fabric Loader and Fabric API (Mod Menu optional, for the settings screen)
+- Java 17 (Minecraft 1.20.1 and older), 21 (1.20.6–1.21.11) or 25 (26.x), matching Minecraft itself
 
 ### Build
 
@@ -78,7 +83,7 @@ If Mod Menu is installed, the settings screen opens from the mod list. Every set
 ./gradlew buildAndCollect
 ```
 
-The jars for all three versions are collected in `build/libs/<mod version>/`. Building several versions from one source uses [Stonecutter](https://stonecutter.kikugie.dev/).
+The jars for all 25 version/loader combinations are collected in `build/libs/<mod version>/`. Building several versions from one source uses [Stonecutter](https://stonecutter.kikugie.dev/).
 
 ### Performance comparison
 
@@ -153,11 +158,10 @@ Mod Menu が入っていれば、MOD一覧から設定画面を開けます。�
 
 ### 必要なもの
 
-- Minecraft 26.1.2 / 26.2 / 26.3 のいずれか
-- Fabric Loader 0.19.5 以上
-- Fabric API
-- Java 25
-- Mod Menu（任意）
+対応する Minecraft の版とローダーは英語側の表と同じ。jar は使っている版とローダーに合うものを選ぶこと。
+
+- Fabric: Fabric Loader と Fabric API（設定画面には Mod Menu が任意で要る）
+- Java は Minecraft 本体と同じもの（1.20.1 以前は 17、1.20.6〜1.21.11 は 21、26.x は 25）
 
 ### ビルド
 
@@ -165,7 +169,7 @@ Mod Menu が入っていれば、MOD一覧から設定画面を開けます。�
 ./gradlew buildAndCollect
 ```
 
-3バージョン分の jar が `build/libs/<MODバージョン>/` にまとめて出力されます。複数バージョンのビルドには [Stonecutter](https://stonecutter.kikugie.dev/) を使っています。
+25構成（版×ローダー）分の jar が `build/libs/<MODバージョン>/` にまとめて出力されます。複数バージョンのビルドには [Stonecutter](https://stonecutter.kikugie.dev/) を使っています。
 
 ### 軽さの比較
 

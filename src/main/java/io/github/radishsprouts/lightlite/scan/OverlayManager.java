@@ -1,5 +1,6 @@
 package io.github.radishsprouts.lightlite.scan;
 
+import io.github.radishsprouts.lightlite.compat.Compat;
 import io.github.radishsprouts.lightlite.config.LightLiteConfig;
 import io.github.radishsprouts.lightlite.render.OverlayRenderer;
 import io.github.radishsprouts.lightlite.util.PerfStats;
@@ -163,8 +164,8 @@ public final class OverlayManager {
             if (!inRange(SectionPos.x(key), SectionPos.y(key), SectionPos.z(key), 0, 0)) d.remove();
         }
 
-        int minY = Math.max(level.getMinSectionY(), centerY - radiusV);
-        int maxY = Math.min(level.getMaxSectionY(), centerY + radiusV);
+        int minY = Math.max(Compat.minSection(level), centerY - radiusV);
+        int maxY = Math.min(Compat.maxSectionInclusive(level), centerY + radiusV);
         for (int x = centerX - radiusH; x <= centerX + radiusH; x++) {
             for (int z = centerZ - radiusH; z <= centerZ + radiusH; z++) {
                 if (!level.hasChunk(x, z)) continue;
@@ -200,7 +201,7 @@ public final class OverlayManager {
                 continue;
             }
             // Wait for the chunk's light data; vanilla marks the column dirty once it arrives
-            if (!level.getLightEngine().lightOnInColumn(SectionPos.getZeroNode(sx, sz))) continue;
+            if (!Compat.lightReady(level, sx, sz)) continue;
 
             int[] markers = scanner.scan(level, level.getChunk(sx, sz), sx, sy, sz);
             dirty.remove(key);
@@ -272,7 +273,8 @@ public final class OverlayManager {
 
     public synchronized void onChunkUnloaded(int cx, int cz) {
         if (!active || level == null) return;
-        for (int y = level.getMinSectionY(); y <= level.getMaxSectionY(); y++) {
+        int maxY = Compat.maxSectionInclusive(level);
+        for (int y = Compat.minSection(level); y <= maxY; y++) {
             long key = SectionPos.asLong(cx, y, cz);
             dirty.remove(key);
             int[] old = sections.remove(key);
