@@ -80,6 +80,9 @@ import net.minecraftforge.fml.event.lifecycle.FMLClientSetupEvent;
 /*import net.minecraftforge.client.event.RenderLevelStageEvent;
 import net.minecraftforge.common.MinecraftForge;
 *///?}
+//? if forge && >=1.20.5 && <1.21.11 {
+/*import com.mojang.blaze3d.vertex.PoseStack;
+*///?}
 
 //? if forge && <1.20.5 {
 /*import net.minecraftforge.network.NetworkConstants;
@@ -97,6 +100,10 @@ public final class LightLite {
     public static final String MOD_ID = "lightlite";
     public static final Logger LOGGER = LoggerFactory.getLogger("LightLite");
 
+    //? if forge && >=1.20.5 && <1.21.11 {
+    /*// RenderLevelStageEvent hands out a bare Matrix4f there; reuse one PoseStack
+    private static final PoseStack EVENT_POSE = new PoseStack();
+    *///?}
     private static KeyMapping toggleKey;
     private static KeyMapping modeKey;
     //? if >=1.21.11 {
@@ -285,8 +292,14 @@ public final class LightLite {
     /*private static void registerNeoRender() {
         NeoForge.EVENT_BUS.addListener((RenderLevelStageEvent event) -> {
             if (event.getStage() == RenderLevelStageEvent.Stage.AFTER_TRANSLUCENT_BLOCKS) {
+                //? if >=1.20.5 {
+                /*EVENT_POSE.last().pose().set(event.getPoseStack());
                 OverlayRenderer.get().renderLegacy(
+                        EVENT_POSE, event.getCamera().getPosition(), event.getFrustum());
+                *///?} else {
+                /*OverlayRenderer.get().renderLegacy(
                         event.getPoseStack(), event.getCamera().getPosition(), event.getFrustum());
+                *///?}
             }
         });
     }
@@ -352,8 +365,14 @@ public final class LightLite {
                 LightLiteCommand.register(event.getDispatcher()));
         MinecraftForge.EVENT_BUS.addListener((RenderLevelStageEvent event) -> {
             if (event.getStage() == RenderLevelStageEvent.Stage.AFTER_TRANSLUCENT_BLOCKS) {
+                //? if >=1.20.5 {
+                /*EVENT_POSE.last().pose().set(event.getPoseStack());
                 OverlayRenderer.get().renderLegacy(
+                        EVENT_POSE, event.getCamera().getPosition(), event.getFrustum());
+                *///?} else {
+                /*OverlayRenderer.get().renderLegacy(
                         event.getPoseStack(), event.getCamera().getPosition(), event.getFrustum());
+                *///?}
             }
         });
     }

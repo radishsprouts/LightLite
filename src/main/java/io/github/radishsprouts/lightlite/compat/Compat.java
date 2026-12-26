@@ -38,7 +38,10 @@ public final class Compat {
     public static boolean isModLoaded(String id) {
         //? if fabric {
         return FabricLoader.getInstance().isModLoaded(id);
-        //?} else {
+        //?} elif forge && >=26.1 {
+        /*// Forge 26.1+ made ModList fully static
+        return ModList.isLoaded(id);
+        *///?} else {
         /*// Forge and NeoForge share the ModList name (the import differs)
         return ModList.get().isLoaded(id);
         *///?}
