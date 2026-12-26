@@ -22,7 +22,20 @@ jobs:
       - uses: gradle/actions/setup-gradle@v5
 
       - name: Build all Minecraft versions
-        run: ./gradlew buildAndCollect --continue --stacktrace
+        run: |
+          set -o pipefail
+          ./gradlew buildAndCollect --continue --stacktrace 2>&1 | tee build.log
+
+      - name: Report build failure
+        if: failure()
+        run: |
+          python3 - <<'PY'
+          import re
+          lines = open('build.log', encoding='utf-8', errors='replace').read().splitlines()
+          hits = [l for l in lines if re.search(r'FAILURE|What went wrong|Execution failed|error:|Caused by', l)]
+          msg = '\n'.join(hits[-20:] + ['--- tail ---'] + lines[-20:])
+          print('::error::' + msg.replace('%', '%25').replace('\n', '%0A')[:6000])
+          PY
 
       - uses: actions/upload-artifact@v5
         with:
@@ -64,8 +77,8 @@ jobs:
           for f in files[-2:]:
               lines = open(f, encoding='utf-8', errors='replace').read().splitlines()
               hits = [l for l in lines if re.search(r'lightlite|GameTest|gametest|AssertionError|FAILED|BUILD FAILED', l)]
-              for l in hits[-15:] + ['--- tail ---'] + lines[-30:]:
-                  print('::error::' + l.replace('%', '%25')[:400])
+              msg = '\n'.join(hits[-10:] + ['--- tail ---'] + lines[-40:])
+              print('::error::' + (f + '\n' + msg).replace('%', '%25').replace('\n', '%0A')[:6000])
           PY
       - uses: actions/upload-artifact@v5
         if: always()
@@ -113,8 +126,8 @@ jobs:
           for f in files[-2:]:
               lines = open(f, encoding='utf-8', errors='replace').read().splitlines()
               hits = [l for l in lines if re.search(r'lightlite|GameTest|gametest|AssertionError|FAILED|BUILD FAILED', l)]
-              for l in hits[-15:] + ['--- tail ---'] + lines[-30:]:
-                  print('::error::' + l.replace('%', '%25')[:400])
+              msg = '\n'.join(hits[-10:] + ['--- tail ---'] + lines[-40:])
+              print('::error::' + (f + '\n' + msg).replace('%', '%25').replace('\n', '%0A')[:6000])
           PY
       - uses: actions/upload-artifact@v5
         if: always()
