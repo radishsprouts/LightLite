@@ -78,11 +78,11 @@ public final class Compat {
     public static boolean lightReady(ClientLevel level, int chunkX, int chunkZ) {
         //? if >=1.21.4 {
         return level.getLightEngine().lightOnInColumn(SectionPos.getZeroNode(chunkX, chunkZ));
-        //?} elif >=1.20.5 {
-        /*// 1.20.6 - 1.21.1
+        //?} elif >=1.20.1 {
+        /*// 1.20.1 - 1.21.1
         return level.getLightEngine().lightOnInSection(SectionPos.of(chunkX, 0, chunkZ));
         *///?} else {
-        /*// 1.20.1 and older track this on the chunk
+        /*// 1.19.2 and older track this on the chunk
         return level.getChunk(chunkX, chunkZ).isClientLightReady();
         *///?}
     }

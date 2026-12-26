@@ -22,7 +22,7 @@ jobs:
       - uses: gradle/actions/setup-gradle@v5
 
       - name: Build all Minecraft versions
-        run: ./gradlew buildAndCollect --stacktrace
+        run: ./gradlew buildAndCollect --continue --stacktrace
 
       - uses: actions/upload-artifact@v5
         with:
@@ -55,13 +55,25 @@ jobs:
           SDL_VIDEO_FORCE_EGL: "1"
         run: xvfb-run -a -s "-screen 0 1280x720x24" ./gradlew :${{ matrix.minecraft }}:runClientGameTest --stacktrace
 
+      - name: Report gametest log tail
+        if: failure()
+        run: |
+          python3 - <<'PY'
+          import glob, re
+          files = sorted(glob.glob('run/logs/latest.log') + glob.glob('run/crash-reports/*.txt'))
+          for f in files[-2:]:
+              lines = open(f, encoding='utf-8', errors='replace').read().splitlines()
+              hits = [l for l in lines if re.search(r'ERROR|Exception|Caused by|FAIL|AssertionError', l)]
+              for l in (hits[-25:] or lines[-25:]):
+                  print('::error::' + l.replace('%', '%25')[:400])
+          PY
       - uses: actions/upload-artifact@v5
         if: always()
         with:
           name: gametest-${{ matrix.minecraft }}
           path: |
-            versions/${{ matrix.minecraft }}/build/run/clientGameTest/screenshots/
-            versions/${{ matrix.minecraft }}/build/run/clientGameTest/logs/latest.log
+            run/screenshots/
+            run/logs/latest.log
           if-no-files-found: ignore
 
   # The overlay must stay visible with an Iris shader pack (tiny pass-through test pack)
@@ -92,11 +104,23 @@ jobs:
           SDL_VIDEO_FORCE_EGL: "1"
         run: xvfb-run -a -s "-screen 0 1280x720x24" ./gradlew :${{ matrix.minecraft }}:runClientGameTest -PlightliteIris --stacktrace
 
+      - name: Report gametest log tail
+        if: failure()
+        run: |
+          python3 - <<'PY'
+          import glob, re
+          files = sorted(glob.glob('run/logs/latest.log') + glob.glob('run/crash-reports/*.txt'))
+          for f in files[-2:]:
+              lines = open(f, encoding='utf-8', errors='replace').read().splitlines()
+              hits = [l for l in lines if re.search(r'ERROR|Exception|Caused by|FAIL|AssertionError', l)]
+              for l in (hits[-25:] or lines[-25:]):
+                  print('::error::' + l.replace('%', '%25')[:400])
+          PY
       - uses: actions/upload-artifact@v5
         if: always()
         with:
           name: gametest-iris-${{ matrix.minecraft }}
           path: |
-            versions/${{ matrix.minecraft }}/build/run/clientGameTest/screenshots/
-            versions/${{ matrix.minecraft }}/build/run/clientGameTest/logs/latest.log
+            run/screenshots/
+            run/logs/latest.log
           if-no-files-found: ignore
