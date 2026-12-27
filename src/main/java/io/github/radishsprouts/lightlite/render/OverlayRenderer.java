@@ -30,6 +30,8 @@ import java.util.Collection;
 public final class OverlayRenderer {
     private static final OverlayRenderer INSTANCE = new OverlayRenderer();
     private static final int MAX_REBUILDS_PER_FRAME = 8;
+    /** Upload cap per frame, so a burst of region rebuilds cannot stall one frame. */
+    private static final long MAX_UPLOAD_BYTES_PER_FRAME = 512 * 1024;
     /** Near meshes are freed once every column of the region is this much beyond the grid distance. */
     private static final double NEAR_RELEASE_MARGIN = 32.0;
 
@@ -68,6 +70,8 @@ public final class OverlayRenderer {
     private final DrawList draws = new DrawList();
     private MeshBackend backend;
     private boolean retainedFailed;
+    /** Pre-1.21.11: the stock shader was replaced (shader pack), so the CPU backend is in use. */
+    private boolean shaderFallback;
 
     public static OverlayRenderer get() {
         return INSTANCE;
@@ -91,7 +95,12 @@ public final class OverlayRenderer {
         //?} elif >=1.21.11 {
         /*return new ImmediateBackend();
         *///?} else {
-        /*return new LegacyBackend();
+        /*// Retained VBOs unless the user asked for immediate drawing, a shader pack replaced
+        // the stock shader, or retained rendering already failed once
+        boolean immediate = choice == LightLiteConfig.Backend.IMMEDIATE
+                || Boolean.getBoolean("lightlite.legacy.immediate");
+        return immediate || shaderFallback || retainedFailed
+                ? new LegacyBackend() : new LegacyRetainedBackend();
         *///?}
     }
 
@@ -163,17 +172,29 @@ public final class OverlayRenderer {
             collect(frame, manager, current);
             long drawStart = System.nanoTime();
             PerfStats.recordRebuild(drawStart - start);
-            PerfStats.drawCalls = current.submit(frame, draws);
-        //? if fabric && >=26.1 {
+            int calls = current.submit(frame, draws);
+            PerfStats.drawCalls = Math.max(calls, 0);
+            //? if <1.21.11 {
+            /*if (calls < 0) {
+                // A shader pack replaced the stock shader; redraw from the CPU backend
+                LightLite.LOGGER.info("Stock shader replaced; falling back to the legacy backend");
+                shaderFallback = true;
+                resetBackend();
+            } else if (shaderFallback && current instanceof LegacyBackend legacy && legacy.stockShaderActive) {
+                LightLite.LOGGER.info("Stock shader restored; returning to the retained backend");
+                shaderFallback = false;
+                resetBackend();
+            }
+            *///?}
         } catch (RuntimeException e) {
-            if (current instanceof RetainedBackend) {
+            if (current instanceof RetainedBackend || current instanceof LegacyRetainedBackend) {
                 LightLite.LOGGER.error("Retained overlay rendering failed; falling back to the immediate backend", e);
                 retainedFailed = true;
                 resetBackend();
             } else {
                 throw e;
             }
-        //?}
+        }
         } finally {
             draws.clear();
         }
@@ -188,13 +209,15 @@ public final class OverlayRenderer {
         Collection<Region> regions = manager.regions();
 
         int rebuilds = 0;
+        long uploadedBytes = 0;
         long gpuBytes = 0;
         int culled = 0;
         for (Region region : regions) {
             RegionMesh far = region.far;
-            if (far.dirty && rebuilds < MAX_REBUILDS_PER_FRAME) {
+            if (far.dirty && rebuilds < MAX_REBUILDS_PER_FRAME && (rebuilds == 0 || uploadedBytes < MAX_UPLOAD_BYTES_PER_FRAME)) {
                 builder.build(region, far, manager, cfg, true);
                 current.upload(far, builder);
+                uploadedBytes += (long) builder.quads() * 64;
                 far.dirty = false;
                 rebuilds++;
             }
@@ -214,9 +237,10 @@ public final class OverlayRenderer {
                 RegionMesh mesh = far;
                 if (dist <= gridDistance) {
                     RegionMesh near = region.near;
-                    if (near.dirty && rebuilds < MAX_REBUILDS_PER_FRAME) {
+                    if (near.dirty && rebuilds < MAX_REBUILDS_PER_FRAME && (rebuilds == 0 || uploadedBytes < MAX_UPLOAD_BYTES_PER_FRAME)) {
                         builder.build(region, near, manager, cfg, false);
                         current.upload(near, builder);
+                        uploadedBytes += (long) builder.quads() * 64;
                         near.dirty = false;
                         rebuilds++;
                     }

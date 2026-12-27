@@ -15,9 +15,11 @@ import com.mojang.blaze3d.vertex.MeshData;
 *///?}
 //? if <1.21.4 {
 /*import net.minecraft.client.renderer.GameRenderer;
+import net.minecraft.client.renderer.ShaderInstance;
 *///?}
 //? if >=1.21.4 && <1.21.11 {
-/*import net.minecraft.client.renderer.CoreShaders;
+/*import net.minecraft.client.renderer.CompiledShaderProgram;
+import net.minecraft.client.renderer.CoreShaders;
 *///?}
 import io.github.radishsprouts.lightlite.scan.RegionMesh;
 
@@ -27,6 +29,9 @@ import io.github.radishsprouts.lightlite.scan.RegionMesh;
  * A no-op from 1.21.11 on.
  */
 final class LegacyBackend implements MeshBackend {
+    /** Whether the last draw saw the stock shader (no shader pack replacing it). */
+    public boolean stockShaderActive;
+
     @Override
     public String name() {
         return "legacy";
@@ -119,8 +124,10 @@ final class LegacyBackend implements MeshBackend {
 
     //? if <1.20.5 {
     /*// The frame's pose holds the camera rotation here
-    private static void draw(OverlayRenderer.Frame frame, DrawList draws) {
+    private void draw(OverlayRenderer.Frame frame, DrawList draws) {
         RenderSystem.setShader(GameRenderer::getPositionColorShader);
+        var shader = RenderSystem.getShader();
+        stockShaderActive = shader != null && shader.getClass() == ShaderInstance.class;
         var matrix = frame.poseStack.last().pose();
         BufferBuilder b = Tesselator.getInstance().getBuilder();
         b.begin(VertexFormat.Mode.QUADS, DefaultVertexFormat.POSITION_COLOR);
@@ -130,8 +137,10 @@ final class LegacyBackend implements MeshBackend {
     }
     *///?} elif <1.21 {
     /*// The model-view matrix already holds the camera rotation here
-    private static void draw(OverlayRenderer.Frame frame, DrawList draws) {
+    private void draw(OverlayRenderer.Frame frame, DrawList draws) {
         RenderSystem.setShader(GameRenderer::getPositionColorShader);
+        var shader = RenderSystem.getShader();
+        stockShaderActive = shader != null && shader.getClass() == ShaderInstance.class;
         BufferBuilder b = Tesselator.getInstance().getBuilder();
         b.begin(VertexFormat.Mode.QUADS, DefaultVertexFormat.POSITION_COLOR);
         emit(frame, draws, (x, y, z, c) -> b.vertex(x, y, z)
@@ -140,8 +149,10 @@ final class LegacyBackend implements MeshBackend {
     }
     *///?} elif <1.21.4 {
     /*// The model-view matrix already holds the camera rotation here
-    private static void draw(OverlayRenderer.Frame frame, DrawList draws) {
+    private void draw(OverlayRenderer.Frame frame, DrawList draws) {
         RenderSystem.setShader(GameRenderer::getPositionColorShader);
+        var shader = RenderSystem.getShader();
+        stockShaderActive = shader != null && shader.getClass() == ShaderInstance.class;
         BufferBuilder b = Tesselator.getInstance().begin(VertexFormat.Mode.QUADS, DefaultVertexFormat.POSITION_COLOR);
         emit(frame, draws, (x, y, z, c) -> b.addVertex(x, y, z)
                 .setColor((c >>> 16) & 255, (c >>> 8) & 255, c & 255, c >>> 24));
@@ -150,8 +161,9 @@ final class LegacyBackend implements MeshBackend {
     }
     *///?} elif <1.21.11 {
     /*// The model-view matrix already holds the camera rotation here
-    private static void draw(OverlayRenderer.Frame frame, DrawList draws) {
-        RenderSystem.setShader(CoreShaders.POSITION_COLOR);
+    private void draw(OverlayRenderer.Frame frame, DrawList draws) {
+        var shader = RenderSystem.setShader(CoreShaders.POSITION_COLOR);
+        stockShaderActive = shader != null && shader.getClass() == CompiledShaderProgram.class;
         BufferBuilder b = Tesselator.getInstance().begin(VertexFormat.Mode.QUADS, DefaultVertexFormat.POSITION_COLOR);
         emit(frame, draws, (x, y, z, c) -> b.addVertex(x, y, z)
                 .setColor((c >>> 16) & 255, (c >>> 8) & 255, c & 255, c >>> 24));

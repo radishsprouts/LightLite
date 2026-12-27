@@ -51,7 +51,7 @@ On Fabric, if Mod Menu is installed, the settings screen opens from the mod list
 | `verticalRange` | `16` | Vertical range up and down (4–64 blocks) |
 | `alwaysColor` / `nightColor` | `70FF2A2A` / `70FFD21E` | Colors as ARGB hex |
 | `tickBudgetMs` | `1.5` | Maximum scan time per tick |
-| `backend` | `AUTO` | `RETAINED` (kept on the GPU, fastest) / `IMMEDIATE` (most compatible) / `AUTO` (`RETAINED`; falls back to `IMMEDIATE` if it fails) |
+| `backend` | `AUTO` | `RETAINED` (kept on the GPU, fastest) / `IMMEDIATE` (most compatible) / `AUTO` (`RETAINED`; falls back to `IMMEDIATE` if it fails, and on versions before 1.21.11 while a shader pack is active) |
 | `gridDistance` | `16` | Within this distance (blocks), each block gets its own tile or cross; beyond it, neighbouring blocks are merged into one tile (0 always merges) |
 | `onlyWhenHoldingLight` | `false` | Show the overlay, and scan, only while holding a light-emitting block |
 | `excludedBiomes` | Mushroom Fields, Deep Dark | Biomes where hostile mobs do not spawn naturally |
@@ -143,7 +143,7 @@ Mod Menu が入っていれば、MOD一覧から設定画面を開けます。�
 | `verticalRange` | `16` | 上下方向の表示範囲（4〜64ブロック） |
 | `alwaysColor` / `nightColor` | `70FF2A2A` / `70FFD21E` | ARGB の16進数 |
 | `tickBudgetMs` | `1.5` | 1ティックあたりのスキャン時間の上限 |
-| `backend` | `AUTO` | `RETAINED`（GPU保持、最速）/ `IMMEDIATE`（互換性重視）/ `AUTO`（`RETAINED`。失敗したら `IMMEDIATE` に切り替え） |
+| `backend` | `AUTO` | `RETAINED`（GPU保持、最速）/ `IMMEDIATE`（互換性重視）/ `AUTO`（`RETAINED`。失敗したら `IMMEDIATE` に切り替え。1.21.11 より前ではシェーダーパック使用中も切り替え） |
 | `gridDistance` | `16` | この距離（ブロック）以内は1マスずつ（タイルまたはX印）、それより遠くは隣り合うマスを1枚のタイルにまとめて描く（0で常にまとめる） |
 | `onlyWhenHoldingLight` | `false` | 光源ブロックを手に持っている時だけ表示し、スキャンもその間だけ行う |
 | `excludedBiomes` | キノコ島、ディープダーク | 敵が自然に湧かないバイオーム |
