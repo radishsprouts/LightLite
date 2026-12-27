@@ -194,7 +194,6 @@ public final class OverlayRenderer {
             } else {
                 throw e;
             }
-        }
         } finally {
             draws.clear();
         }
